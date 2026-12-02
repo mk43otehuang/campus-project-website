@@ -16,7 +16,7 @@ py -3.11 -m venv .venv
 
 ## Mock 專題資料
 
-未設定 Notion 的兩個環境變數時，網站會呈現以下六筆本機示範資料：
+本機未設定 Notion 的兩個環境變數時，網站會呈現以下六筆示範資料；Render 環境必須設定兩個變數，否則回傳 503。
 
 - Raspberry Pi 5 AI 自走車
 - ESP32 無人機
@@ -51,13 +51,17 @@ Notion data source 需具備下列欄位：
 
 ## 部署
 
-Railway 從 GitHub 部署時，設定兩個 Notion 環境變數，啟動命令使用：
+Render 或 Railway 從 GitHub 部署時，設定兩個 Notion 環境變數，啟動命令使用：
 
 ```text
 gunicorn app:app --bind 0.0.0.0:$PORT
 ```
 
+Render 可使用 Procfile 的啟動命令。在 Render 的 Environment 設定兩個變數並重新部署；請參閱 [TROUBLESHOOTING.md](TROUBLESHOOTING.md)。`/health` 僅表示程序存活，不代表 Notion 可用。Railway 不會自動啟用 Render 專用的缺設定防護，務必設定兩個變數。
+
 ## 驗收重點
+
+安裝 requirements 後可執行 `python -m unittest -v test_cloud`，測試使用模擬 Notion 回應，不會連線或讀取真實 Token。
 
 - 首頁、搜尋、分類與清除篩選
 - 六筆 Mock 專題與個別詳情頁

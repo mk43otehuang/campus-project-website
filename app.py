@@ -21,7 +21,7 @@ def projects():
     """Return published Notion projects, or local examples when Notion is not configured."""
     token = os.getenv("NOTION_TOKEN")
     data_source_id = os.getenv("NOTION_DATA_SOURCE_ID")
-    if not token and not data_source_id:
+    if not token and not data_source_id and not os.getenv("RENDER"):
         return MOCK_PROJECTS
     if not token or not data_source_id:
         raise RuntimeError("Missing Notion configuration")
@@ -64,7 +64,20 @@ def projects():
 def index():
     try:
         all_rows = projects()
-    except (requests.RequestException, KeyError, RuntimeError):
+    except requests.HTTPError as error:
+        app.logger.error('Notion query failed (HTTP %s)', error.response.status_code if error.response is not None else 'unknown')
+        abort(503)
+    except requests.RequestException as error:
+        app.logger.error('Notion query failed: %s', type(error).__name__)
+        abort(503)
+    except KeyError as error:
+        app.logger.error('Notion response missing an expected field (KeyError)')
+        abort(503)
+    except (TypeError, ValueError, IndexError) as error:
+        app.logger.error('Notion response invalid: %s', type(error).__name__)
+        abort(503)
+    except RuntimeError:
+        app.logger.error('Notion configuration incomplete: both NOTION_TOKEN and NOTION_DATA_SOURCE_ID are required')
         abort(503)
 
     query = request.args.get("q", "").strip()
@@ -85,7 +98,20 @@ def index():
 def detail(id):
     try:
         row = next((project for project in projects() if project["id"] == id), None)
-    except (requests.RequestException, KeyError, RuntimeError):
+    except requests.HTTPError as error:
+        app.logger.error('Notion query failed (HTTP %s)', error.response.status_code if error.response is not None else 'unknown')
+        abort(503)
+    except requests.RequestException as error:
+        app.logger.error('Notion query failed: %s', type(error).__name__)
+        abort(503)
+    except KeyError as error:
+        app.logger.error('Notion response missing an expected field (KeyError)')
+        abort(503)
+    except (TypeError, ValueError, IndexError) as error:
+        app.logger.error('Notion response invalid: %s', type(error).__name__)
+        abort(503)
+    except RuntimeError:
+        app.logger.error('Notion configuration incomplete: both NOTION_TOKEN and NOTION_DATA_SOURCE_ID are required')
         abort(503)
     if not row:
         abort(404)
